@@ -4,12 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -257,4 +263,87 @@ class OffsetDateTimeDeserializerTest {
         assertThat(result.getSecond()).isEqualTo(59);
         assertThat(result.getNano()).isEqualTo(999_000_000);
     }
+
+    // --- Issue #81: date senza fuso in ora Europe/Rome, date inesistenti e tipi non previsti ---
+
+    private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
+
+    /** Ora locale di Roma, come viene salvata sul database dai processor. */
+    private static LocalDateTime oraRoma(OffsetDateTime data) {
+        return data.atZoneSameInstant(ROMA).toLocalDateTime();
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @DisplayName("Ora Europe/Rome salvata, d'estate e d'inverno, con e senza fuso")
+    @CsvSource({
+        "2026-07-15T00:30:00.000+02:00, 2026-07-15T00:30:00",
+        "2026-07-14T22:30:00.614239Z,   2026-07-15T00:30:00.614239",
+        "2026-07-14T22:30:00Z,          2026-07-15T00:30:00",
+        "2026-07-14T22:30Z,             2026-07-15T00:30:00",
+        "2026-01-14T23:30:00Z,          2026-01-15T00:30:00",
+        "2026-07-15T00:30:00,           2026-07-15T00:30:00",
+        "2026-07-15T00:30:00.000,       2026-07-15T00:30:00",
+        "2026-01-15T00:30:00,           2026-01-15T00:30:00",
+        "2026-07-15T00:30,              2026-07-15T00:30:00"
+    })
+    void testOraRoma(String ricevuta, LocalDateTime attesa) {
+        for (OffsetDateTimeDeserializer deserializer : List.of(
+                new OffsetDateTimeDeserializer(),
+                new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX))) {
+            assertThat(oraRoma(read(deserializer, "\"" + ricevuta + "\""))).isEqualTo(attesa);
+        }
+    }
+
+    @Test
+    @DisplayName("Data estiva senza fuso: offset +02:00")
+    void testDataEstivaSenzaFuso() {
+        OffsetDateTime result = read(new OffsetDateTimeDeserializer(), "\"2025-07-15T10:00:00\"");
+        assertThat(result.getOffset()).isEqualTo(ZoneOffset.ofHours(2));
+        assertThat(result.getHour()).isEqualTo(10);
+    }
+
+    @ParameterizedTest
+    @DisplayName("Date inesistenti rifiutate")
+    @ValueSource(strings = {
+        "2025-02-30T10:00:00",
+        "2025-02-30T10:00:00.000+01:00",
+        "2025-02-31T10:00:00Z",
+        "2026-02-29T10:00:00Z",
+        "2025-04-31T10:00:00.123456"
+    })
+    void testDateInesistenti(String data) {
+        for (OffsetDateTimeDeserializer deserializer : List.of(
+                new OffsetDateTimeDeserializer(),
+                new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX))) {
+            assertThatThrownBy(() -> read(deserializer, "\"" + data + "\""))
+                .isInstanceOf(JacksonException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("29 febbraio di un anno bisestile accettato")
+    void testAnnoBisestile() {
+        OffsetDateTime result = read(new OffsetDateTimeDeserializer(), "\"2028-02-29T10:00:00Z\"");
+        assertThat(result.getDayOfMonth()).isEqualTo(29);
+    }
+
+    @ParameterizedTest
+    @DisplayName("Valori di tipo non previsto rifiutati")
+    @ValueSource(strings = {"true", "false", "{\"x\":1}", "[1]"})
+    void testTipiNonPrevisti(String json) {
+        assertThatThrownBy(() -> read(new OffsetDateTimeDeserializer(), json))
+            .isInstanceOf(JacksonException.class);
+    }
+
+    @Test
+    @DisplayName("Valore di tipo non previsto in un oggetto: errore, non null")
+    void testTipoNonPrevistoInOggetto() {
+        SimpleModule module = new SimpleModule();
+        module.addDeserializer(OffsetDateTime.class, new OffsetDateTimeDeserializer());
+        JsonMapper mapper = JsonMapper.builder().addModule(module).build();
+        assertThatThrownBy(() -> mapper.readValue("{\"data\":true}", Contenitore.class))
+            .isInstanceOf(JacksonException.class);
+    }
+
+    record Contenitore(OffsetDateTime data) {}
 }
