@@ -1,4 +1,4 @@
-2026-11-30  Giuliano Pintori <pintori@link.it>
+2026-12-03  Giuliano Pintori <pintori@link.it>
 
 	* [Date] Lettura delle date dei flussi in ora Europe/Rome (#81):
 	OffsetDateTimeDeserializer estende quello di govpay-common. Le date senza
@@ -7,6 +7,11 @@
 	rifiutate invece di essere spostate; i valori che non sono ne' testo ne'
 	numero sono rifiutati invece di diventare null. Restano accettate le date
 	numeriche (secondi dall'epoch) dei tracciati su file system.
+
+2026-12-01  Giuliano Pintori <pintori@link.it>
+
+	* [Dipendenze] govpay-common 2.0.4 (rilascio stabile al posto di
+	2.0.4-SNAPSHOT).
 
 2026-11-29  Giuliano Pintori <pintori@link.it>
 
