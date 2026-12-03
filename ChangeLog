@@ -1,3 +1,13 @@
+2026-12-03  Giuliano Pintori <pintori@link.it>
+
+	* [Date] Lettura delle date dei flussi in ora Europe/Rome (#81):
+	OffsetDateTimeDeserializer estende quello di govpay-common. Le date senza
+	fuso sono in ora Europe/Rome con l'ora legale (prima +01:00 fisso, d'estate
+	salvate un'ora avanti); le date inesistenti (es. 30 febbraio) sono
+	rifiutate invece di essere spostate; i valori che non sono ne' testo ne'
+	numero sono rifiutati invece di diventare null. Restano accettate le date
+	numeriche (secondi dall'epoch) dei tracciati su file system.
+
 2026-12-01  Giuliano Pintori <pintori@link.it>
 
 	* [Dipendenze] govpay-common 2.0.4 (rilascio stabile al posto di
