@@ -1,5 +1,70 @@
 # Release Notes
 
+## 2.0.2 — 2026-12-07
+
+Release per **GovPay 3.10.0**: acquisizione dei flussi da file system (JSON e XML `ctFlussoRiversamento`), metadati Spring Batch persistiti su database, date dei flussi in ora `Europe/Rome`, isolamento `READ_COMMITTED`, metriche di esecuzione, supporto a SQL Server nell'immagine Docker e allineamento a `govpay-bom` 2.0.6 / `govpay-common` 2.0.5.
+
+### Novità — Acquisizione dei flussi da file system
+Canale di acquisizione alternativo alle API pagoPA, per riacquisire flussi che pagoPA non espone più, caricare tracciati forniti dal PSP o dall'ente e sanare disallineamenti senza intervenire a mano sul database. Riprende la funzionalità che GovPay aveva sui tracciati XML in `<resourceDir>/input/fr`.
+- I file depositati in `govpay.fdr.input.dir` sono acquisiti all'inizio di ogni esecuzione del job, prima dell'interrogazione del Nodo. Il canale è **disabilitato di default** (`govpay.fdr.input.enabled=false`).
+- Formati accettati: **JSON** (la response della GET puntuale sul flusso con i pagamenti inline) e **XML `ctFlussoRiversamento`** (#75), letto con JAXB e validato su `FlussoRiversamento_1_0_4.xsd` (`govpay.fdr.input.xml.validate`, default `true`; DTD ed entità esterne non ammessi). Il tracciato XML non porta la revisione: vale 1 se il flusso non è in `FR`, altrimenti l'ultima acquisita + 1.
+- `govpay.fdr.input.extension` accetta più estensioni separate da virgola; il default passa da `.json` a `.json,.xml`.
+- La persistenza riusa quella del canale API (riconciliazione, quadratura, anomalie, revisioni). Ogni file è acquisito in una transazione propria e archiviato in `processed` o in `error` con un `.error.txt` di motivazione; nessun file viene cancellato e un errore su un file non ferma gli altri.
+- La directory può essere condivisa fra nodi: la presa in carico è una rinomina atomica in `<nome>.<cluster-id>.processing`.
+- Ogni file produce un evento GDE `ACQUISIZIONE_FLUSSO_FILE_SYSTEM` di categoria `INTERNO`.
+
+### Novità — Esercizio e monitoraggio
+- **Metriche di esecuzione** dei batch: `/actuator/prometheus` riporta le serie `govpay_batch_*` con il tag del nodo (govpay-common#32).
+- **`govpay.batch.enabled`** spegne lo scheduler interno: con `false` il job non parte ai tick, mentre `/run` e il profilo cron restano disponibili.
+- **Transaction ID e Correlation ID** in ogni riga di log (BP-LOG-3), propagati anche ai thread delle partizioni. Un avvio manuale via REST resta correlato alla richiesta dell'operatore.
+- **Livelli di log modificabili a runtime** (BP-LOG-1), letti dalla riga `log_level` della tabella `configurazione` condivisa con gli altri componenti.
+- **SQL Server nell'immagine Docker** (`GOVPAY_DB_TYPE=sqlserver`): entrypoint e inizializzazione costruiscono l'URL `jdbc:sqlserver` e creano le tabelle mancanti.
+- **Profilo `war`** deployabile su application server, con il datasource JNDI (`spring.datasource.jndi-name`).
+
+### Correzioni — Date dei flussi in ora `Europe/Rome` (#81)
+`OffsetDateTimeDeserializer` estende quello di `govpay-common`:
+- le date senza fuso sono lette in ora `Europe/Rome` con l'ora legale: prima avevano `+01:00` fisso e d'estate venivano salvate **un'ora avanti**;
+- le date inesistenti (es. 30 febbraio) sono rifiutate: prima venivano spostate all'ultimo giorno valido del mese;
+- i valori che non sono né testo né numero sono rifiutati: prima diventavano `null` senza errore;
+- restano accettate le date numeriche (secondi dall'epoch), usate dai tracciati su file system.
+
+### Correzioni — Batch
+- **Metadati Spring Batch su database**: l'auto-configuration di `govpay-common` sostituisce il `ResourcelessJobRepository` di Spring Boot 4 con un repository JDBC. Diventano effettivi la guardia anti-concorrenza fra nodi, la soglia `govpay.batch.stale-threshold-minutes` e gli endpoint di console del batch.
+- **Cluster-id del nodo come default**: fuori dal container il default era la costante `GovPay-FDR-Batch`, uguale su tutti i nodi. Ora, se `govpay.batch.cluster-id` non è impostata, si usa il nome dell'host.
+- **Rimosso il `RunIdIncrementer`**: con Spring Batch 6 faceva perdere i parametri `ClusterID`, `TriggerType` e `CorrelationID` e produceva un ERROR all'avvio.
+- **Durate a cavallo del cambio d'ora** in `BatchExecutionRecapListener` calcolate sul tempo realmente trascorso (segnalazioni SonarCloud).
+
+### Database
+- **Isolamento `READ_COMMITTED`** del pool Hikari, come il core GovPay (#79). Prima valeva il default del database (`REPEATABLE-READ` su MySQL).
+- **Schemi Spring Batch dalla libreria**: gli `schema-<vendor>.sql`, i drop e gli script di `migration/` sono estratti da `spring-batch-core` in `/opt/sql/spring-batch` e seguono la versione di Spring Batch del BOM. Lo schema precedente di questo repository era fermo alla sequence `BATCH_JOB_SEQ`, mentre Spring Batch 6 usa `BATCH_JOB_INSTANCE_SEQ`.
+- **Svecchiamento dei metadati batch** da `govpay-common` in `/opt/sql/cleanup`: `spring-batch-cleanup.sh -d <data>` cancella le esecuzioni anteriori alla data (`-n` stampa il SQL senza eseguirlo). Va eseguito a batch fermi.
+
+### Docker
+- `init_fdr_db.sh` crea `FR_TEMP` da `create.sql`: prima puntava a un file inesistente e la tabella non veniva creata. Crea `FR_TEMP` anche quando le tabelle Spring Batch esistono già (database condiviso con altri batch).
+- L'entrypoint non usa più `set -x` né `/tmp/entrypoint_debug.log`, dove finiva la password del database; il file rc di SqlTool, con la password, non resta più in `/tmp`.
+- `SCHEDULER_FDRACQUISITIONJOB_FIXEDDELAYSTRING` impostata direttamente ha la precedenza su `GOVPAY_FDR_BATCH_INTERVALLO_CRON`; un intervallo non numerico o zero blocca l'avvio con un errore.
+- Rimosse le variabili `LOGGING_DIRECTORYPATH` e `LOGGING_FILEPREFIX`, mai lette.
+
+### Sicurezza
+- Password del database non più scritta nei log e nei file temporanei del container (vedi *Docker*).
+- Analizzatore OSS Index di OWASP Dependency-Check disattivato di default (via `govpay-bom` 2.0.6): l'analisi usa il database NVD.
+- Restano gestite come falsi positivi **CVE-2026-14683** e **CVE-2026-14686** (HdrHistogram 2.2.2, nessuna versione corretta pubblicata) e **CVE-2018-14335** (H2, scope `provided`).
+
+### Aggiornamenti dipendenze
+- `govpay-bom` da **2.0.4** a **2.0.6**: Spring Boot 4.1.3, Spring Framework 7.0.11, Spring Security 7.1.3, Hibernate 7.4.17, Logback 1.6.8, Swagger UI 5.36.0.
+- `govpay-common` da **2.0.3** a **2.0.5**.
+- Il build richiede **Maven 3.8.1** o successivo.
+- Nel `pom.xml` non restano riferimenti a versioni `SNAPSHOT`.
+
+### Test
+Suite completa verde: **377 test, 0 failures, 0 errors, 0 skipped** (erano 273 nella 2.0.1). Nei profili di test il JobRepository JDBC resta disattivato (`govpay.batch.job-repository.jdbc.enabled=false`): le suite non coprono la configurazione di produzione dei metadati batch.
+
+### Aggiornamento dalla 2.0.1
+- **Schema Spring Batch**: i metadati ora sono persistiti su database e richiedono lo schema di Spring Batch 6. Sui database creati con gli script delle versioni precedenti applicare lo script di `/opt/sql/spring-batch/migration/6.0/` per il proprio DBMS. Le righe crescono a ogni esecuzione: pianificare lo svecchiamento periodico.
+- **Variabile del timeout del pool**: nei Dockerfile `SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT` diventa `SPRING_DATASOURCE_HIKARI_CONNECTIONTIMEOUT`. Chi usa la vecchia variabile nella propria configurazione deve rinominarla.
+- **Cluster-id**: nei deploy fuori dal container, se `govpay.batch.cluster-id` non è impostata, il cluster-id (anche negli eventi del GDE) passa da `GovPay-FDR-Batch` al nome dell'host. Nel container non cambia nulla.
+- **Estensioni dei file**: chi ha impostato `govpay.fdr.input.extension=.json` in una configurazione esterna continua a ignorare gli XML finché non aggiunge `.xml`.
+
 ## 2.0.1 — 2026-08-19
 
 Release di manutenzione: correzione della violazione del vincolo di unicità `UNIQUE_FR_1` all'acquisizione di una nuova revisione di un flusso già presente, allineamento all'ecosistema GovPay 2.0.4 e runtime Docker su JDK 25.
