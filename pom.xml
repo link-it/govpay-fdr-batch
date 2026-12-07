@@ -35,7 +35,7 @@
         <sonar.coverage.exclusions>**/test/**,**/*Test*.java</sonar.coverage.exclusions>
 
         <!-- Dependencies -->
-        <govpay-common.version>2.0.4</govpay-common.version>
+        <govpay-common.version>2.0.5</govpay-common.version>
         <jaxb-maven-plugin.version>4.0.9</jaxb-maven-plugin.version>
     </properties>
     
