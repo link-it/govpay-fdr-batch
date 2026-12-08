@@ -4,87 +4,49 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DateTimeException;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoField;
-import java.util.Locale;
 
 import tools.jackson.core.JsonParser;
-import tools.jackson.core.JsonToken;
 import tools.jackson.databind.DeserializationContext;
-import tools.jackson.databind.deser.std.StdScalarDeserializer;
 
-import it.govpay.fdr.batch.Costanti;
+import it.govpay.common.utils.DateTimePatterns;
 
 /**
- * Deserializer Jackson 3 per OffsetDateTime con gestione flessibile e sicura.
- * Gestisce millisecondi a lunghezza variabile (1-9 cifre) dalle risposte pagoPA,
- * date senza secondi (es. 2025-12-09T00:00+01:00) e fallback su timezone CET
- * quando manca l'informazione di fuso orario.
+ * Deserializer Jackson 3 per le date dei flussi.
  * <p>
- * Gemello Jackson 3 di {@link it.govpay.fdr.batch.utils.OffsetDateTimeDeserializer} (Jackson 2),
- * mantenuto separato perche' il client OpenAPI generato usa ancora Jackson 2.
+ * Le date in formato testo sono lette da {@link it.govpay.common.utils.OffsetDateTimeDeserializer}:
+ * secondi e frazioni di secondo (1-9 cifre) facoltativi, fuso mantenuto se presente,
+ * altrimenti data in ora {@value DateTimePatterns#DEFAULT_TIME_ZONE} con l'ora legale;
+ * le date inesistenti (es. 30 febbraio) e i valori di tipo non previsto sono rifiutati.
+ * <p>
+ * In piu' sono accettate le date numeriche, espresse come secondi dall'epoch, usate
+ * nei tracciati depositati su file system.
  */
-public class OffsetDateTimeDeserializer extends StdScalarDeserializer<OffsetDateTime> {
+public class OffsetDateTimeDeserializer extends it.govpay.common.utils.OffsetDateTimeDeserializer {
 
-	private final transient DateTimeFormatter formatter;
-
-	private static final DateTimeFormatter FLEXIBLE_OFFSET_FORMATTER = new DateTimeFormatterBuilder()
-			.appendPattern("yyyy-MM-dd'T'HH:mm")
-			.optionalStart()
-			.appendPattern(":ss")
-			.optionalEnd()
-			.optionalStart()
-			.appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
-			.optionalEnd()
-			.appendOffset("+HH:MM", "Z")
-			.toFormatter(Locale.getDefault());
-
-	private static final DateTimeFormatter FLEXIBLE_LOCAL_FORMATTER = new DateTimeFormatterBuilder()
-			.appendPattern("yyyy-MM-dd'T'HH:mm")
-			.optionalStart()
-			.appendPattern(":ss")
-			.optionalEnd()
-			.optionalStart()
-			.appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
-			.optionalEnd()
-			.toFormatter(Locale.getDefault());
+	private static final long serialVersionUID = 1L;
 
 	/**
-	 * Costruttore di default con formato timestamp flessibile a millisecondi variabili.
+	 * Costruttore di default, con il formato timestamp a tre cifre di millisecondi.
 	 */
 	public OffsetDateTimeDeserializer() {
-		this(Costanti.PATTERN_TIMESTAMP_3_YYYY_MM_DD_T_HH_MM_SS_SSSXXX);
+		super();
 	}
 
 	/**
 	 * Costruttore con pattern di formato personalizzato.
 	 *
-	 * @param format il pattern di formato data da usare per la deserializzazione
+	 * @param format il pattern di formato data da provare per primo
 	 */
 	public OffsetDateTimeDeserializer(String format) {
-		super(OffsetDateTime.class);
-		this.formatter = DateTimeFormatter.ofPattern(format, Locale.getDefault());
+		super(format);
 	}
 
 	@Override
 	public OffsetDateTime deserialize(JsonParser jsonParser, DeserializationContext ctxt) {
-		JsonToken token = jsonParser.currentToken();
-
-		if (token == JsonToken.VALUE_STRING) {
-			try {
-				return parseOffsetDateTime(jsonParser.getString(), this.formatter);
-			} catch (DateTimeParseException e) {
-				return ctxt.reportInputMismatch(OffsetDateTime.class,
-						"Failed to parse OffsetDateTime: %s", e.getMessage());
-			}
-		}
-
-		if (token == JsonToken.VALUE_NUMBER_INT || token == JsonToken.VALUE_NUMBER_FLOAT) {
+		if (jsonParser.currentToken().isNumeric()) {
 			try {
 				return parseEpochSeconds(jsonParser.getDecimalValue());
 			} catch (ArithmeticException | DateTimeException e) {
@@ -93,7 +55,12 @@ public class OffsetDateTimeDeserializer extends StdScalarDeserializer<OffsetDate
 			}
 		}
 
-		return null;
+		try {
+			return super.deserialize(jsonParser, ctxt);
+		} catch (DateTimeParseException e) {
+			return ctxt.reportInputMismatch(OffsetDateTime.class,
+					"Failed to parse OffsetDateTime: %s", e.getMessage());
+		}
 	}
 
 	/**
@@ -114,50 +81,5 @@ public class OffsetDateTimeDeserializer extends StdScalarDeserializer<OffsetDate
 				.setScale(0, RoundingMode.DOWN)
 				.intValueExact();
 		return Instant.ofEpochSecond(secondi, nanos).atOffset(ZoneOffset.UTC);
-	}
-
-	/**
-	 * Effettua il parsing di un OffsetDateTime con strategie di fallback multiple:
-	 * <ol>
-	 * <li>formatter fornito</li>
-	 * <li>formatter OffsetDateTime flessibile (secondi/millis opzionali con timezone)</li>
-	 * <li>LocalDateTime con formatter flessibile e offset CET</li>
-	 * <li>LocalDateTime con formatter originale e offset CET</li>
-	 * </ol>
-	 *
-	 * @param value la stringa data da parsare
-	 * @param formatter il formatter primario da usare
-	 * @return l'OffsetDateTime parsato oppure null se il valore e' null/vuoto
-	 */
-	public OffsetDateTime parseOffsetDateTime(String value, DateTimeFormatter formatter) {
-		if (value != null && !value.trim().isEmpty()) {
-			String dateString = value.trim();
-
-			try {
-				return OffsetDateTime.parse(dateString, formatter);
-			} catch (DateTimeParseException e1) {
-				// il formato principale non ha funzionato, provo con il formatter flessibile
-			}
-
-			try {
-				return OffsetDateTime.parse(dateString, FLEXIBLE_OFFSET_FORMATTER);
-			} catch (DateTimeParseException e2) {
-				// provo come LocalDateTime con timezone CET
-			}
-
-			try {
-				ZoneOffset offset = ZoneOffset.ofHoursMinutes(1, 0); // CET (Central European Time)
-				LocalDateTime localDateTime = LocalDateTime.parse(dateString, FLEXIBLE_LOCAL_FORMATTER);
-				return OffsetDateTime.of(localDateTime, offset);
-			} catch (DateTimeParseException e3) {
-				// ultimo tentativo con il formatter originale come LocalDateTime
-			}
-
-			ZoneOffset offset = ZoneOffset.ofHoursMinutes(1, 0); // CET (Central European Time)
-			LocalDateTime localDateTime = LocalDateTime.parse(dateString, formatter);
-			return OffsetDateTime.of(localDateTime, offset);
-		}
-
-		return null;
 	}
 }
