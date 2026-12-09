@@ -74,7 +74,6 @@ Configura i seguenti secrets nel repository GitHub (Settings → Secrets and var
 |--------|-------------|--------------|
 | `NVD_API_KEY` | API Key per il National Vulnerability Database | Consigliato |
 | `SONAR_TOKEN` | Token di autenticazione SonarCloud | Sì |
-| `GH_TOKEN` | GitHub Personal Access Token per release e dependency graph | Sì |
 
 ### Come ottenere i secrets:
 
@@ -89,12 +88,7 @@ Configura i seguenti secrets nel repository GitHub (Settings → Secrets and var
 3. Genera un nuovo token
 4. Aggiungi come secret nel repository GitHub
 
-**GH_TOKEN:**
-1. Vai su GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)
-2. Genera un nuovo token con i permessi:
-   - `repo` (full control)
-   - `write:packages`
-3. Aggiungi come secret nel repository GitHub
+**Token GitHub per le release:** non serve un secret. La creazione della release e l'upload degli asset usano il token automatico del workflow (`github.token`), che ha `contents: write`.
 
 ## SonarCloud Setup
 
@@ -289,7 +283,7 @@ Se l'analisi identifica problemi:
 - Verificare che il report JaCoCo sia generato: `target/site/jacoco/jacoco.xml`
 
 ### Release non viene creata
-- Verificare che `GH_TOKEN` abbia i permessi corretti
+- Verificare che il workflow abbia `permissions: contents: write` (la release usa `github.token`)
 - Il workflow release si attiva solo con i tag: `git push origin <tag>`
 - Verificare i log del job release in GitHub Actions
 
