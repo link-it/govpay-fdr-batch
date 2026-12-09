@@ -1,5 +1,7 @@
 2026-12-09  Giuliano Pintori <pintori@link.it>
 
+	* [Release] Avanzamento versione 2.0.3-SNAPSHOT.
+
 	* [Build] Correzione: le release usano il token automatico del workflow
 	(github.token) al posto del secret GH_TOKEN, che e' vuoto. Con il secret
 	vuoto l'upload dei report della scansione dell'immagine falliva (gh exit
