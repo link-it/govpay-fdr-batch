@@ -11,6 +11,11 @@
 	RFC3339DateFormat: tolto l'override di clone(), che richiamava solo quello
 	ereditato. ClusterIdConfigTest diviso in ClusterIdPredefinitoTest e
 	ClusterIdConfiguratoTest: i test nelle classi @Nested non erano riconosciuti.
+	Correzione delle segnalazioni SonarCloud di gravita' media: tolto da
+	FdrPaymentsWriter il campo gdeService non usato; il costruttore di
+	BatchController legge l'intervallo dello scheduler dall'Environment invece
+	di riceverlo come parametro; XmlFdrFlowFileParser ricompone su una riga i
+	messaggi di errore StAX senza regex.
 
 2026-12-09  Giuliano Pintori <pintori@link.it>
 

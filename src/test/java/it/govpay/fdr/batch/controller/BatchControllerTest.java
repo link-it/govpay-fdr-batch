@@ -79,8 +79,10 @@ class BatchControllerTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         when(jobExecutionHelper.getJobConcurrencyService()).thenReturn(jobConcurrencyService);
+        when(environment.getProperty(BatchController.PROPERTY_SCHEDULER_INTERVAL, Long.class,
+                BatchController.DEFAULT_SCHEDULER_INTERVAL_MILLIS)).thenReturn(SCHEDULER_INTERVAL_MILLIS);
         batchController = new BatchController(jobExecutionHelper, jobRepository, fdrAcquisitionJob,
-                fdrApiService, environment, ZONE_ID, SCHEDULER_INTERVAL_MILLIS, entityManager);
+                fdrApiService, environment, ZONE_ID, entityManager);
     }
 
     private JobExecution createJobExecution(String clusterId, BatchStatus status) {
