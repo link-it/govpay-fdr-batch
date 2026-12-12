@@ -40,7 +40,6 @@ import it.govpay.fdr.batch.entity.Pagamento;
 import it.govpay.fdr.batch.entity.SingoloVersamento;
 import it.govpay.fdr.batch.entity.StatoFr;
 import it.govpay.fdr.batch.entity.Versamento;
-import it.govpay.fdr.batch.gde.service.GdeService;
 import it.govpay.fdr.batch.repository.FrRepository;
 import it.govpay.fdr.batch.repository.FrTempRepository;
 import it.govpay.fdr.batch.repository.PagamentoRepository;
@@ -71,9 +70,6 @@ class FdrPaymentsWriterTest {
     @Mock
     private FrTempRepository frTempRepository;
 
-    @Mock
-    private GdeService gdeService;
-
     @Captor
     private ArgumentCaptor<Fr> frCaptor;
 
@@ -90,8 +86,7 @@ class FdrPaymentsWriterTest {
             pagamentoRepository,
             versamentoRepository,
             singoloVersamentoRepository,
-            frTempRepository,
-            gdeService
+            frTempRepository
         );
 
         testDominio = DominioEntity.builder()
