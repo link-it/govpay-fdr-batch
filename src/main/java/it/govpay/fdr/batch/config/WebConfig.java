@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.module.SimpleModule;
 
-import it.govpay.fdr.batch.utils.jackson3.OffsetDateTimeDeserializer;
+import it.govpay.fdr.batch.utils.jackson3.FlussoOffsetDateTimeDeserializer;
 import it.govpay.fdr.batch.utils.jackson3.OffsetDateTimeSerializer;
 
 /**
@@ -45,7 +45,7 @@ public class WebConfig {
 		return builder -> {
 			SimpleModule offsetDateTimeModule = new SimpleModule();
 			offsetDateTimeModule.addSerializer(OffsetDateTime.class, new OffsetDateTimeSerializer());
-			offsetDateTimeModule.addDeserializer(OffsetDateTime.class, new OffsetDateTimeDeserializer());
+			offsetDateTimeModule.addDeserializer(OffsetDateTime.class, new FlussoOffsetDateTimeDeserializer());
 
 			builder
 				.defaultTimeZone(TimeZone.getTimeZone(timezone))
