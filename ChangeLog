@@ -8,6 +8,9 @@
 	di govpay-common che estende. FdrPaymentsWriter: la creazione delle
 	rendicontazioni passa in un metodo dedicato per ridurre la complessita'.
 	BatchExecutionRecapListener: costanti per i messaggi di log ripetuti.
+	RFC3339DateFormat: tolto l'override di clone(), che richiamava solo quello
+	ereditato. ClusterIdConfigTest diviso in ClusterIdPredefinitoTest e
+	ClusterIdConfiguratoTest: i test nelle classi @Nested non erano riconosciuti.
 
 2026-12-09  Giuliano Pintori <pintori@link.it>
 
