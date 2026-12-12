@@ -1,5 +1,8 @@
 2026-12-12  Giuliano Pintori <pintori@link.it>
 
+	* [Release] Avanzata la versione del progetto da 2.0.3-SNAPSHOT a 2.0.3.
+	File aggiornati: pom.xml, ChangeLog, RELEASE_NOTES.md.
+
 	* [Qualita'] Correzione delle segnalazioni SonarCloud di tipo bug e di
 	gravita' alta. XmlFdrFlowFileParser non passa piu' valori nulli ai setter
 	del modello dichiarati non nulli (tipo del mittente, importo ed esito del

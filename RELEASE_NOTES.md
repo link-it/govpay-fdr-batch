@@ -1,5 +1,22 @@
 # Release Notes
 
+## 2.0.3 — 2026-12-12
+
+Release correttiva per **GovPay 3.10**: correzione delle segnalazioni SonarCloud di tipo bug e di gravità blocker, alta e media. Nessuna modifica di configurazione, database o immagine Docker.
+
+### Correzioni — Segnalazioni SonarCloud
+- **Acquisizione dei flussi XML da file system**: `XmlFdrFlowFileParser` non passa più valori nulli ai setter del modello dichiarati non nulli (tipo del mittente, importo ed esito del pagamento). Un valore assente resta non valorizzato, come prima.
+- **Messaggi di errore XML**: i messaggi StAX su più righe sono ricomposti su una riga senza la regex con backtracking super-lineare.
+- **Deserializer delle date**: `OffsetDateTimeDeserializer` (Jackson 3) è rinominato `FlussoOffsetDateTimeDeserializer`, per non avere lo stesso nome della classe di `govpay-common` che estende. Il comportamento non cambia.
+- **Pulizia del codice**: in `FdrPaymentsWriter` la creazione delle rendicontazioni passa in un metodo dedicato e viene tolto il campo `gdeService` non usato; `BatchController` legge l'intervallo dello scheduler dall'`Environment` (stessa proprietà `scheduler.fdrAcquisitionJob.fixedDelayString`, stesso default); `BatchExecutionRecapListener` usa costanti per i messaggi di log ripetuti; `RFC3339DateFormat` non ridefinisce più `clone()`.
+- **Test**: `ClusterIdConfigTest` diviso in `ClusterIdPredefinitoTest` e `ClusterIdConfiguratoTest`, perché i test nelle classi `@Nested` non erano riconosciuti da SonarCloud.
+
+### Compatibilità
+Nessuna modifica a Java (21), Spring Boot, `govpay-bom` (2.0.6) e `govpay-common` (2.0.5). Proprietà di configurazione, schema del database e variabili dell'immagine Docker sono invariati.
+
+### Test
+Suite completa verde: **377 test, 0 failures, 0 errors**.
+
 ## 2.0.2 — 2026-12-07
 
 Release per **GovPay 3.10.0**: acquisizione dei flussi da file system (JSON e XML `ctFlussoRiversamento`), metadati Spring Batch persistiti su database, date dei flussi in ora `Europe/Rome`, isolamento `READ_COMMITTED`, metriche di esecuzione, supporto a SQL Server nell'immagine Docker e allineamento a `govpay-bom` 2.0.6 / `govpay-common` 2.0.5.
