@@ -123,35 +123,7 @@ public class FdrPaymentsWriter implements ItemWriter<FdrPaymentsProcessor.FdrCom
 		Fr fr = buildFR(data, dominio);
 
 		List<String> anomalieFr = new ArrayList<>();
-		BigDecimal totaleImportiRendicontati = BigDecimal.ZERO;
-
-		// Create and save rendicontazioni
-		for (FdrPaymentsProcessor.PaymentData paymentData : data.getPayments()) {
-		    // Try to find existing payment for FK reference
-		    List<Pagamento> pagamenti = findAllPagamenti(data.getCodDominio(), paymentData.getIuv(), paymentData.getIur(), paymentData.getIndiceDati());
-		    Pagamento pagamento = (pagamenti.size() == 1 ? pagamenti.get(0) : null);
-
-		    Rendicontazione rendicontazione = buildRendicontazione(fr, paymentData, pagamento);
-
-		    if (paymentData.getImportoPagato() != null) {
-		        totaleImportiRendicontati = totaleImportiRendicontati.add(BigDecimal.valueOf(paymentData.getImportoPagato()));
-		    }
-
-		    List<String> anomalieRnd = new ArrayList<>();
-		    if (pagamento != null) {
-		        // Verifico l'importo
-		        verificaImporto(fr, pagamento, rendicontazione, anomalieRnd);
-		    } else {
-		        gestionePagamentoNoSingleMatch(dominio, fr, pagamenti, rendicontazione, anomalieFr, anomalieRnd);   
-		    }
-
-		    // controllo che non sia gia' stata acquisita un rendicontazione per la tupla (codDominio,iuv,iur,indiceDati), in questo caso emetto una anomalia
-		    controlloRendicontazioneDuplicata(fr, rendicontazione, anomalieRnd);
-		    // gestione anomalie
-		    registerAnomalieRendicontazione(rendicontazione, anomalieRnd);
-
-		    fr.addRendicontazione(rendicontazione);
-		}
+		BigDecimal totaleImportiRendicontati = elaboraRendicontazioni(data, dominio, fr, anomalieFr);
 
 		// Singole rendicontazioni elaborate.
 		// Controlli di quadratura generali
@@ -191,6 +163,42 @@ public class FdrPaymentsWriter implements ItemWriter<FdrPaymentsProcessor.FdrCom
 		    log.info("Flusso di rendicontazione acquisito con anomalie.");
 		else
 		    log.info("Flusso di rendicontazione acquisito senza anomalie.");
+	}
+
+	/**
+	 * Crea le rendicontazioni del flusso, le associa ai pagamenti e registra le anomalie.
+	 *
+	 * @return la somma degli importi rendicontati
+	 */
+	private BigDecimal elaboraRendicontazioni(FdrPaymentsProcessor.FdrCompleteData data, DominioEntity dominio, Fr fr, List<String> anomalieFr) {
+		BigDecimal totaleImportiRendicontati = BigDecimal.ZERO;
+		for (FdrPaymentsProcessor.PaymentData paymentData : data.getPayments()) {
+		    // Try to find existing payment for FK reference
+		    List<Pagamento> pagamenti = findAllPagamenti(data.getCodDominio(), paymentData.getIuv(), paymentData.getIur(), paymentData.getIndiceDati());
+		    Pagamento pagamento = (pagamenti.size() == 1 ? pagamenti.get(0) : null);
+
+		    Rendicontazione rendicontazione = buildRendicontazione(fr, paymentData, pagamento);
+
+		    if (paymentData.getImportoPagato() != null) {
+		        totaleImportiRendicontati = totaleImportiRendicontati.add(BigDecimal.valueOf(paymentData.getImportoPagato()));
+		    }
+
+		    List<String> anomalieRnd = new ArrayList<>();
+		    if (pagamento != null) {
+		        // Verifico l'importo
+		        verificaImporto(fr, pagamento, rendicontazione, anomalieRnd);
+		    } else {
+		        gestionePagamentoNoSingleMatch(dominio, fr, pagamenti, rendicontazione, anomalieFr, anomalieRnd);
+		    }
+
+		    // controllo che non sia gia' stata acquisita un rendicontazione per la tupla (codDominio,iuv,iur,indiceDati), in questo caso emetto una anomalia
+		    controlloRendicontazioneDuplicata(fr, rendicontazione, anomalieRnd);
+		    // gestione anomalie
+		    registerAnomalieRendicontazione(rendicontazione, anomalieRnd);
+
+		    fr.addRendicontazione(rendicontazione);
+		}
+		return totaleImportiRendicontati;
 	}
 
 	/**

@@ -202,7 +202,10 @@ public class XmlFdrFlowFileParser implements FdrFlowFileParser {
         if (id != null) {
             sender.setId(id.getCodiceIdentificativoUnivoco());
             sender.setPspId(id.getCodiceIdentificativoUnivoco());
-            sender.setType(tipoMittente(id.getTipoIdentificativoUnivoco()));
+            SenderTypeEnum tipo = tipoMittente(id.getTipoIdentificativoUnivoco());
+            if (tipo != null) {
+                sender.setType(tipo);
+            }
         }
         sender.setPspName(mittente.getDenominazioneMittente());
         return sender;
@@ -242,8 +245,15 @@ public class XmlFdrFlowFileParser implements FdrFlowFileParser {
         // riferisce al primo trasferimento, come nella riconciliazione di GovPay
         Integer indiceDati = dsp.getIndiceDatiSingoloPagamento();
         payment.setIdTransfer(indiceDati != null ? indiceDati.longValue() : 1L);
-        payment.setPay(importo(dsp.getSingoloImportoPagato()));
-        payment.setPayStatus(esito(dsp.getCodiceEsitoSingoloPagamento()));
+        // Il modello dichiara i campi non nulli: un valore assente resta non valorizzato
+        Double importoPagato = importo(dsp.getSingoloImportoPagato());
+        if (importoPagato != null) {
+            payment.setPay(importoPagato);
+        }
+        Payment.PayStatusEnum esitoPagamento = esito(dsp.getCodiceEsitoSingoloPagamento());
+        if (esitoPagamento != null) {
+            payment.setPayStatus(esitoPagamento);
+        }
         // La data di esito e' una data di calendario: la mezzanotte nel fuso applicativo
         // fa si' che la conversione dello step 4 restituisca lo stesso giorno
         LocalDate dataEsito = data(dsp.getDataEsitoSingoloPagamento());

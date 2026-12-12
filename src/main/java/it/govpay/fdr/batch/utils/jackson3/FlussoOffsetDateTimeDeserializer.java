@@ -24,14 +24,14 @@ import it.govpay.common.utils.DateTimePatterns;
  * In piu' sono accettate le date numeriche, espresse come secondi dall'epoch, usate
  * nei tracciati depositati su file system.
  */
-public class OffsetDateTimeDeserializer extends it.govpay.common.utils.OffsetDateTimeDeserializer {
+public class FlussoOffsetDateTimeDeserializer extends it.govpay.common.utils.OffsetDateTimeDeserializer {
 
 	private static final long serialVersionUID = 1L;
 
 	/**
 	 * Costruttore di default, con il formato timestamp a tre cifre di millisecondi.
 	 */
-	public OffsetDateTimeDeserializer() {
+	public FlussoOffsetDateTimeDeserializer() {
 		super();
 	}
 
@@ -40,7 +40,7 @@ public class OffsetDateTimeDeserializer extends it.govpay.common.utils.OffsetDat
 	 *
 	 * @param format il pattern di formato data da provare per primo
 	 */
-	public OffsetDateTimeDeserializer(String format) {
+	public FlussoOffsetDateTimeDeserializer(String format) {
 		super(format);
 	}
 

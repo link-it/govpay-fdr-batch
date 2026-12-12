@@ -10,7 +10,7 @@ import tools.jackson.databind.module.SimpleModule;
 
 import it.govpay.fdr.batch.Costanti;
 import it.govpay.fdr.batch.utils.jackson3.LocalDateFlexibleDeserializer;
-import it.govpay.fdr.batch.utils.jackson3.OffsetDateTimeDeserializer;
+import it.govpay.fdr.batch.utils.jackson3.FlussoOffsetDateTimeDeserializer;
 import it.govpay.fdr.batch.utils.jackson3.OffsetDateTimeSerializer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -55,7 +55,7 @@ public class FdrApiClientConfig {
         // Deserializer: flexible format accepting variable milliseconds from pagoPA responses
         dateModule.addDeserializer(
             OffsetDateTime.class,
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX)
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX)
         );
         // LocalDate deserializer: handles both date and datetime formats from pagoPA
         dateModule.addDeserializer(LocalDate.class, new LocalDateFlexibleDeserializer());

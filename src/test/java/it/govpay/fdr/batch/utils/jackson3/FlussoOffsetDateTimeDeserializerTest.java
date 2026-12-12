@@ -24,12 +24,12 @@ import tools.jackson.databind.module.SimpleModule;
 import it.govpay.fdr.batch.Costanti;
 
 /**
- * Unit tests for the Jackson 3 OffsetDateTimeDeserializer.
+ * Unit tests for the Jackson 3 FlussoOffsetDateTimeDeserializer.
  * Tests security features like variable milliseconds and CET fallback.
  */
-class OffsetDateTimeDeserializerTest {
+class FlussoOffsetDateTimeDeserializerTest {
 
-    private static OffsetDateTime read(OffsetDateTimeDeserializer deserializer, String json) {
+    private static OffsetDateTime read(FlussoOffsetDateTimeDeserializer deserializer, String json) {
         SimpleModule module = new SimpleModule();
         module.addDeserializer(OffsetDateTime.class, deserializer);
         JsonMapper mapper = JsonMapper.builder().addModule(module).build();
@@ -39,7 +39,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Should deserialize with default format (with timezone)")
     void testDeserializeWithDefaultFormat() {
-        OffsetDateTime result = read(new OffsetDateTimeDeserializer(), "\"2025-01-27T10:30:45.123+01:00\"");
+        OffsetDateTime result = read(new FlussoOffsetDateTimeDeserializer(), "\"2025-01-27T10:30:45.123+01:00\"");
         assertThat(result).isNotNull();
         assertThat(result.getYear()).isEqualTo(2025);
         assertThat(result.getMonthValue()).isEqualTo(1);
@@ -54,8 +54,8 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Should deserialize with variable milliseconds format")
     void testDeserializeVariableMilliseconds() {
-        OffsetDateTimeDeserializer deserializer =
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI);
+        FlussoOffsetDateTimeDeserializer deserializer =
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI);
         assertThat(read(deserializer, "\"2025-01-27T10:30:45.1\"").getNano()).isEqualTo(100_000_000);
         assertThat(read(deserializer, "\"2025-01-27T10:30:45.123\"").getNano()).isEqualTo(123_000_000);
         assertThat(read(deserializer, "\"2025-01-27T10:30:45.123456\"").getNano()).isEqualTo(123_456_000);
@@ -66,7 +66,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should apply CET fallback when timezone is missing")
     void testCETFallback() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
             "\"2025-01-27T10:30:45.123\"");
         assertThat(result).isNotNull();
         assertThat(result.getOffset()).isEqualTo(ZoneOffset.ofHoursMinutes(1, 0));
@@ -78,7 +78,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should use provided timezone when present")
     void testUseProvidedTimezone() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
             "\"2025-01-27T10:30:45.123+05:00\"");
         assertThat(result).isNotNull();
         assertThat(result.getOffset()).isEqualTo(ZoneOffset.ofHours(5));
@@ -87,26 +87,26 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Should handle null JSON value")
     void testDeserializeNull() {
-        assertThat(read(new OffsetDateTimeDeserializer(), "null")).isNull();
+        assertThat(read(new FlussoOffsetDateTimeDeserializer(), "null")).isNull();
     }
 
     @Test
     @DisplayName("Should handle empty string")
     void testDeserializeEmptyString() {
-        assertThat(read(new OffsetDateTimeDeserializer(), "\"\"")).isNull();
+        assertThat(read(new FlussoOffsetDateTimeDeserializer(), "\"\"")).isNull();
     }
 
     @Test
     @DisplayName("Should handle whitespace-only string")
     void testDeserializeWhitespaceString() {
-        assertThat(read(new OffsetDateTimeDeserializer(), "\"   \"")).isNull();
+        assertThat(read(new FlussoOffsetDateTimeDeserializer(), "\"   \"")).isNull();
     }
 
     @Test
     @DisplayName("Should handle UTC timezone (Z)")
     void testDeserializeUTC() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
             "\"2025-01-27T10:30:45.123Z\"");
         assertThat(result).isNotNull();
         assertThat(result.getOffset()).isEqualTo(ZoneOffset.UTC);
@@ -116,7 +116,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should handle negative timezone offset")
     void testDeserializeNegativeOffset() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
             "\"2025-01-27T10:30:45.123-05:00\"");
         assertThat(result).isNotNull();
         assertThat(result.getOffset()).isEqualTo(ZoneOffset.ofHours(-5));
@@ -125,7 +125,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Should throw JacksonException for invalid date format")
     void testDeserializeInvalidFormat() {
-        OffsetDateTimeDeserializer deserializer = new OffsetDateTimeDeserializer();
+        FlussoOffsetDateTimeDeserializer deserializer = new FlussoOffsetDateTimeDeserializer();
         assertThatThrownBy(() -> read(deserializer, "\"invalid-date-format\""))
             .isInstanceOf(JacksonException.class)
             .hasMessageContaining("Failed to parse OffsetDateTime");
@@ -134,8 +134,8 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("parseOffsetDateTime should handle dates without milliseconds")
     void testParseWithoutMilliseconds() {
-        OffsetDateTimeDeserializer deserializer =
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI);
+        FlussoOffsetDateTimeDeserializer deserializer =
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI);
         OffsetDateTime result = deserializer.parseOffsetDateTime("2025-01-27T10:30:45", formatter);
         assertThat(result).isNotNull();
@@ -146,7 +146,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("parseOffsetDateTime should return null for null input")
     void testParseNullInput() {
-        OffsetDateTimeDeserializer deserializer = new OffsetDateTimeDeserializer();
+        FlussoOffsetDateTimeDeserializer deserializer = new FlussoOffsetDateTimeDeserializer();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(Costanti.PATTERN_TIMESTAMP_3_YYYY_MM_DD_T_HH_MM_SS_SSSXXX);
         assertThat(deserializer.parseOffsetDateTime(null, formatter)).isNull();
     }
@@ -154,7 +154,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("parseOffsetDateTime should return null for empty input")
     void testParseEmptyInput() {
-        OffsetDateTimeDeserializer deserializer = new OffsetDateTimeDeserializer();
+        FlussoOffsetDateTimeDeserializer deserializer = new FlussoOffsetDateTimeDeserializer();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(Costanti.PATTERN_TIMESTAMP_3_YYYY_MM_DD_T_HH_MM_SS_SSSXXX);
         assertThat(deserializer.parseOffsetDateTime("", formatter)).isNull();
     }
@@ -163,7 +163,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should handle dates at midnight")
     void testDeserializeMidnight() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
             "\"2025-01-27T00:00:00.000\"");
         assertThat(result).isNotNull();
         assertThat(result.getHour()).isEqualTo(0);
@@ -175,7 +175,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should handle date without seconds with timezone (pagoPA format)")
     void testDeserializeDateWithoutSeconds() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
             "\"2025-12-09T00:00+01:00\"");
         assertThat(result).isNotNull();
         assertThat(result.getYear()).isEqualTo(2025);
@@ -191,7 +191,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should handle date without seconds with UTC timezone")
     void testDeserializeDateWithoutSecondsUTC() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
             "\"2025-12-09T15:30Z\"");
         assertThat(result).isNotNull();
         assertThat(result.getHour()).isEqualTo(15);
@@ -204,7 +204,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should handle date without seconds with negative offset")
     void testDeserializeDateWithoutSecondsNegativeOffset() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX),
             "\"2025-12-09T10:45-05:00\"");
         assertThat(result).isNotNull();
         assertThat(result.getHour()).isEqualTo(10);
@@ -217,7 +217,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should handle date without seconds without timezone (fallback to CET)")
     void testDeserializeDateWithoutSecondsNoTimezone() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
             "\"2025-12-09T14:30\"");
         assertThat(result).isNotNull();
         assertThat(result.getHour()).isEqualTo(14);
@@ -229,7 +229,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Should deserialize an instant written as epoch seconds")
     void testDeserializeEpochSeconds() {
-        OffsetDateTime result = read(new OffsetDateTimeDeserializer(), "1786109246");
+        OffsetDateTime result = read(new FlussoOffsetDateTimeDeserializer(), "1786109246");
         assertThat(result).isNotNull();
         assertThat(result.getOffset()).isEqualTo(ZoneOffset.UTC);
         assertThat(result.toInstant()).isEqualTo(Instant.ofEpochSecond(1786109246L));
@@ -238,7 +238,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Should deserialize an instant written as epoch seconds with nanoseconds")
     void testDeserializeEpochSecondsWithNanos() {
-        OffsetDateTime result = read(new OffsetDateTimeDeserializer(), "1786109996.570225000");
+        OffsetDateTime result = read(new FlussoOffsetDateTimeDeserializer(), "1786109996.570225000");
         assertThat(result).isNotNull();
         assertThat(result.getOffset()).isEqualTo(ZoneOffset.UTC);
         assertThat(result.toInstant()).isEqualTo(Instant.ofEpochSecond(1786109996L, 570_225_000));
@@ -247,7 +247,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Should reject an epoch value outside the representable range")
     void testDeserializeEpochFuoriRange() {
-        assertThatThrownBy(() -> read(new OffsetDateTimeDeserializer(), "999999999999999999"))
+        assertThatThrownBy(() -> read(new FlussoOffsetDateTimeDeserializer(), "999999999999999999"))
             .hasMessageContaining("epoch");
     }
 
@@ -255,7 +255,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Should handle dates at end of day")
     void testDeserializeEndOfDay() {
         OffsetDateTime result = read(
-            new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
+            new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI),
             "\"2025-01-27T23:59:59.999\"");
         assertThat(result).isNotNull();
         assertThat(result.getHour()).isEqualTo(23);
@@ -287,9 +287,9 @@ class OffsetDateTimeDeserializerTest {
         "2026-07-15T00:30,              2026-07-15T00:30:00"
     })
     void testOraRoma(String ricevuta, LocalDateTime attesa) {
-        for (OffsetDateTimeDeserializer deserializer : List.of(
-                new OffsetDateTimeDeserializer(),
-                new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX))) {
+        for (FlussoOffsetDateTimeDeserializer deserializer : List.of(
+                new FlussoOffsetDateTimeDeserializer(),
+                new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX))) {
             assertThat(oraRoma(read(deserializer, "\"" + ricevuta + "\""))).isEqualTo(attesa);
         }
     }
@@ -297,7 +297,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("Data estiva senza fuso: offset +02:00")
     void testDataEstivaSenzaFuso() {
-        OffsetDateTime result = read(new OffsetDateTimeDeserializer(), "\"2025-07-15T10:00:00\"");
+        OffsetDateTime result = read(new FlussoOffsetDateTimeDeserializer(), "\"2025-07-15T10:00:00\"");
         assertThat(result.getOffset()).isEqualTo(ZoneOffset.ofHours(2));
         assertThat(result.getHour()).isEqualTo(10);
     }
@@ -312,9 +312,9 @@ class OffsetDateTimeDeserializerTest {
         "2025-04-31T10:00:00.123456"
     })
     void testDateInesistenti(String data) {
-        for (OffsetDateTimeDeserializer deserializer : List.of(
-                new OffsetDateTimeDeserializer(),
-                new OffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX))) {
+        for (FlussoOffsetDateTimeDeserializer deserializer : List.of(
+                new FlussoOffsetDateTimeDeserializer(),
+                new FlussoOffsetDateTimeDeserializer(Costanti.PATTERN_YYYY_MM_DD_T_HH_MM_SS_MILLIS_VARIABILI_XXX))) {
             assertThatThrownBy(() -> read(deserializer, "\"" + data + "\""))
                 .isInstanceOf(JacksonException.class);
         }
@@ -323,7 +323,7 @@ class OffsetDateTimeDeserializerTest {
     @Test
     @DisplayName("29 febbraio di un anno bisestile accettato")
     void testAnnoBisestile() {
-        OffsetDateTime result = read(new OffsetDateTimeDeserializer(), "\"2028-02-29T10:00:00Z\"");
+        OffsetDateTime result = read(new FlussoOffsetDateTimeDeserializer(), "\"2028-02-29T10:00:00Z\"");
         assertThat(result.getDayOfMonth()).isEqualTo(29);
     }
 
@@ -331,7 +331,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Valori di tipo non previsto rifiutati")
     @ValueSource(strings = {"true", "false", "{\"x\":1}", "[1]"})
     void testTipiNonPrevisti(String json) {
-        assertThatThrownBy(() -> read(new OffsetDateTimeDeserializer(), json))
+        assertThatThrownBy(() -> read(new FlussoOffsetDateTimeDeserializer(), json))
             .isInstanceOf(JacksonException.class);
     }
 
@@ -339,7 +339,7 @@ class OffsetDateTimeDeserializerTest {
     @DisplayName("Valore di tipo non previsto in un oggetto: errore, non null")
     void testTipoNonPrevistoInOggetto() {
         SimpleModule module = new SimpleModule();
-        module.addDeserializer(OffsetDateTime.class, new OffsetDateTimeDeserializer());
+        module.addDeserializer(OffsetDateTime.class, new FlussoOffsetDateTimeDeserializer());
         JsonMapper mapper = JsonMapper.builder().addModule(module).build();
         assertThatThrownBy(() -> mapper.readValue("{\"data\":true}", Contenitore.class))
             .isInstanceOf(JacksonException.class);

@@ -1,3 +1,14 @@
+2026-12-12  Giuliano Pintori <pintori@link.it>
+
+	* [Qualita'] Correzione delle segnalazioni SonarCloud di tipo bug e di
+	gravita' alta. XmlFdrFlowFileParser non passa piu' valori nulli ai setter
+	del modello dichiarati non nulli (tipo del mittente, importo ed esito del
+	pagamento). OffsetDateTimeDeserializer (Jackson 3) rinominato
+	FlussoOffsetDateTimeDeserializer, per non avere lo stesso nome della classe
+	di govpay-common che estende. FdrPaymentsWriter: la creazione delle
+	rendicontazioni passa in un metodo dedicato per ridurre la complessita'.
+	BatchExecutionRecapListener: costanti per i messaggi di log ripetuti.
+
 2026-12-09  Giuliano Pintori <pintori@link.it>
 
 	* [Build] Correzione: le release usano il token automatico del workflow
