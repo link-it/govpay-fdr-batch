@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import javax.xml.XMLConstants;
 import javax.xml.datatype.DatatypeConstants;
@@ -167,7 +168,14 @@ public class XmlFdrFlowFileParser implements FdrFlowFileParser {
 
     /** I messaggi StAX vanno a capo prima del dettaglio: nel log e nel .error.txt basta una riga. */
     private static String suUnaRiga(String messaggio) {
-        return messaggio != null ? messaggio.replaceAll("\\s*\\R\\s*", " ") : null;
+        if (messaggio == null) {
+            return null;
+        }
+        // Righe ripulite dagli spazi e unite con uno spazio, senza regex (backtracking)
+        return messaggio.lines()
+            .map(String::strip)
+            .filter(riga -> !riga.isEmpty())
+            .collect(Collectors.joining(" "));
     }
 
     private FdrFlowFile converti(CtFlussoRiversamento xml) {
