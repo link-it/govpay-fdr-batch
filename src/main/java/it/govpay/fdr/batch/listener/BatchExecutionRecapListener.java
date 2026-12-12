@@ -24,6 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 public class BatchExecutionRecapListener implements JobExecutionListener {
 
     private static final String METADATA = "METADATA";
+    private static final String LOG_STATUS = "Status: {}";
+    private static final String LOG_DURATA_MS = "Durata: {} ms";
 	private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     @Override
@@ -93,15 +95,15 @@ public class BatchExecutionRecapListener implements JobExecutionListener {
 
     private void printCleanupStats(StepExecution stepExecution) {
         log.info("--- STEP 1: CLEANUP FR_TEMP ---");
-        log.info("Status: {}", stepExecution.getStatus());
+        log.info(LOG_STATUS, stepExecution.getStatus());
         long durationMs = durationBetween(stepExecution.getStartTime(), stepExecution.getEndTime()).toMillis();
-        log.info("Durata: {} ms", durationMs);
+        log.info(LOG_DURATA_MS, durationMs);
         log.info("");
     }
 
     private void printFileSystemStats(StepExecution stepExecution) {
         log.info("--- STEP 1-BIS: ACQUISIZIONE DA FILE SYSTEM ---");
-        log.info("Status: {}", stepExecution.getStatus());
+        log.info(LOG_STATUS, stepExecution.getStatus());
         log.info("File presi in carico: {}", stepExecution.getReadCount());
         log.info("Flussi acquisiti: {}",
             stepExecution.getExecutionContext().getInt(FdrFileSystemWriter.STATS_ACQUISITI, 0));
@@ -110,13 +112,13 @@ public class BatchExecutionRecapListener implements JobExecutionListener {
         log.info("File scartati: {}",
             stepExecution.getExecutionContext().getInt(FdrFileSystemWriter.STATS_SCARTATI, 0));
         long durationMs = durationBetween(stepExecution.getStartTime(), stepExecution.getEndTime()).toMillis();
-        log.info("Durata: {} ms", durationMs);
+        log.info(LOG_DURATA_MS, durationMs);
         log.info("");
     }
 
     private void printHeadersStats(StepExecution stepExecution) {
         log.info("--- STEP 2: ACQUISIZIONE HEADERS ---");
-        log.info("Status: {}", stepExecution.getStatus());
+        log.info(LOG_STATUS, stepExecution.getStatus());
         log.info("Domini processati: {}", stepExecution.getReadCount());
 
         // Leggi statistiche dal contesto dello step (impostate da FdrHeadersWriter)
@@ -131,7 +133,7 @@ public class BatchExecutionRecapListener implements JobExecutionListener {
         log.info("Totale flussi skippati: {}", totalSkipped);
         log.info("Errori: {}", stepExecution.getReadSkipCount() + stepExecution.getProcessSkipCount());
         long durationMs = durationBetween(stepExecution.getStartTime(), stepExecution.getEndTime()).toMillis();
-        log.info("Durata: {} ms", durationMs);
+        log.info(LOG_DURATA_MS, durationMs);
         log.info("");
     }
 
