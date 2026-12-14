@@ -1,6 +1,7 @@
 package it.govpay.fdr.batch.step3;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -165,10 +166,10 @@ class FdrMetadataReaderTest {
         // When: Open, read some, then close
         reader.open(new ExecutionContext());
         reader.read();
-        reader.close();
 
-        // Then: Should not throw exception
+        // Then: close should not throw exception
         // Further reads after close would require reopen
+        assertThatCode(reader::close).doesNotThrowAnyException();
     }
 
     private List<FrTemp> createFrTempList(int size, String codDominio) {
