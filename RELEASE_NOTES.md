@@ -1,5 +1,23 @@
 # Release Notes
 
+## 2.0.4 — 2026-12-14
+
+Release correttiva per **GovPay 3.10**: pipeline di build e rilascio più robusta e correzione delle segnalazioni bloccanti dell'analisi Sonar. Nessuna modifica al codice applicativo, alla configurazione, al database o all'immagine Docker.
+
+### Correzioni — Pipeline di build e rilascio
+- **Verifica del tag** nel job `release`: la versione del pom si legge con `help:evaluate -Doutput` invece che con `-q -DforceStdout`, così un errore di Maven compare nel log. Prima il passo poteva fallire dopo minuti senza alcun messaggio.
+- **Job `build`**: anche le versioni del plugin OWASP e del progetto si leggono nello stesso modo.
+
+### Correzioni — Segnalazioni Sonar
+- `FdrMetadataReaderTest` e `FdrPaymentsReaderTest`: il test di `close()` verifica che non sollevi eccezioni (prima era un test senza asserzioni).
+- Gli script della pipeline in `.github` sono esclusi dall'analisi Sonar (`sonar.exclusions`): non fanno parte del prodotto.
+
+### Compatibilità
+Nessuna modifica a Java (21), Spring Boot, `govpay-bom` (2.0.6) e `govpay-common` (2.0.5). Proprietà di configurazione, schema del database e variabili dell'immagine Docker sono invariati.
+
+### Test
+Suite completa verde: **377 test, 0 failures, 0 errors**.
+
 ## 2.0.3 — 2026-12-12
 
 Release correttiva per **GovPay 3.10**: correzione delle segnalazioni SonarCloud di tipo bug e di gravità blocker, alta e media. Nessuna modifica di configurazione, database o immagine Docker.
