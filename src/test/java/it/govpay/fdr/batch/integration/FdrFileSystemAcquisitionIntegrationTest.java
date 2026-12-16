@@ -318,16 +318,17 @@ class FdrFileSystemAcquisitionIntegrationTest {
         assertThat(fdrDominioRepository.findDominioWithMaxDataOraPubblicazione())
             .filteredOn(riga -> COD_DOMINIO.equals(((DominioEntity) riga[0]).getCodDominio()))
             .singleElement()
-            .satisfies(riga -> assertThat(riga[1]).isNull());
+            .satisfies(riga -> assertThat(riga).hasSize(2).endsWith((Object) null));
     }
 
     @Test
     @DisplayName("Un secondo XML dello stesso flusso diventa la revisione 2 e rende obsoleta la 1")
     void nuovaRevisioneDaXml() throws IOException {
-        deposita("flusso.xml", flussoXml());
+        String xml = flussoXml();
+        deposita("flusso.xml", xml);
         eseguiStep();
 
-        deposita("flusso-corretto.xml", flussoXml()
+        deposita("flusso-corretto.xml", xml
             .replace("<singoloImportoPagato>70.43<", "<singoloImportoPagato>80.43<")
             .replace("<importoTotalePagamenti>170.43<", "<importoTotalePagamenti>180.43<"));
         eseguiStep();
@@ -335,12 +336,12 @@ class FdrFileSystemAcquisitionIntegrationTest {
         List<Fr> flussi = frRepository.findAll().stream()
             .sorted(Comparator.comparing(Fr::getRevisione))
             .toList();
+        LocalDateTime dataOraFlusso = LocalDateTime.of(2026, 7, 15, 10, 30);
         assertThat(flussi).extracting(Fr::getRevisione).containsExactly(1L, 2L);
         assertThat(flussi.get(0).getObsoleto()).isTrue();
-        assertThat(flussi.get(0).getDataOraFlusso())
-            .isEqualTo(LocalDateTime.of(2026, 7, 15, 10, 30).minus(1, ChronoUnit.MILLIS));
+        assertThat(flussi.get(0).getDataOraFlusso()).isEqualTo(dataOraFlusso.minus(1, ChronoUnit.MILLIS));
         assertThat(flussi.get(1).getObsoleto()).isFalse();
-        assertThat(flussi.get(1).getDataOraFlusso()).isEqualTo(LocalDateTime.of(2026, 7, 15, 10, 30));
+        assertThat(flussi.get(1).getDataOraFlusso()).isEqualTo(dataOraFlusso);
         assertThat(flussi.get(1).getImportoTotalePagamenti()).isEqualTo(180.43);
         assertThat(inputProperties.getProcessedDirPath().resolve("flusso-corretto.xml")).exists();
     }

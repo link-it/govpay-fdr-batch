@@ -73,7 +73,6 @@ public class XmlFdrFlowFileParser implements FdrFlowFileParser {
     private final FdrInputProperties inputProperties;
     private final JAXBContext jaxbContext;
     private final Schema schema;
-    private final XMLInputFactory xmlInputFactory;
 
     public XmlFdrFlowFileParser(ZoneId applicationZoneId, FdrInputProperties inputProperties) {
         this.applicationZoneId = applicationZoneId;
@@ -84,9 +83,6 @@ public class XmlFdrFlowFileParser implements FdrFlowFileParser {
             throw new IllegalStateException("Impossibile inizializzare JAXB per ctFlussoRiversamento", e);
         }
         this.schema = caricaSchema();
-        this.xmlInputFactory = XMLInputFactory.newFactory();
-        this.xmlInputFactory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
-        this.xmlInputFactory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
     }
 
     private static Schema caricaSchema() {
@@ -126,7 +122,12 @@ public class XmlFdrFlowFileParser implements FdrFlowFileParser {
 
     private CtFlussoRiversamento unmarshal(Path file) throws IOException {
         try (InputStream in = Files.newInputStream(file)) {
-            XMLStreamReader reader = xmlInputFactory.createXMLStreamReader(in);
+            // Factory configurata nello stesso metodo della lettura: DTD ed entita' esterne
+            // disattivate (XXE), in modo visibile anche all'analisi statica
+            XMLInputFactory factory = XMLInputFactory.newFactory();
+            factory.setProperty(XMLInputFactory.SUPPORT_DTD, Boolean.FALSE);
+            factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, Boolean.FALSE);
+            XMLStreamReader reader = factory.createXMLStreamReader(in);
             try {
                 Unmarshaller unmarshaller = jaxbContext.createUnmarshaller();
                 if (inputProperties.getXml().isValidate()) {
@@ -192,9 +193,10 @@ public class XmlFdrFlowFileParser implements FdrFlowFileParser {
         }
         flusso.setSumPayments(importo(xml.getImportoTotalePagamenti()));
 
-        List<Payment> pagamenti = new ArrayList<>();
+        List<CtDatiSingoliPagamenti> datiPagamenti = xml.getDatiSingoliPagamenti();
+        List<Payment> pagamenti = new ArrayList<>(datiPagamenti.size());
         long indice = 1;
-        for (CtDatiSingoliPagamenti dsp : xml.getDatiSingoliPagamenti()) {
+        for (CtDatiSingoliPagamenti dsp : datiPagamenti) {
             pagamenti.add(pagamento(dsp, indice++));
         }
         flusso.setPayments(pagamenti);
