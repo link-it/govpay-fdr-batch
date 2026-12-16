@@ -1,5 +1,23 @@
 # Release Notes
 
+## 2.0.5 — 2026-12-16
+
+Release correttiva per **GovPay 3.10**: correzione delle segnalazioni dell'analisi Sonar con SpotBugs, FindSecBugs e sb-contrib sull'acquisizione dei flussi XML, e niente più password del database nel profilo `local`. Il comportamento dell'applicazione non cambia.
+
+### Correzioni — Segnalazioni Sonar (SpotBugs, FindSecBugs, sb-contrib)
+- **Lettura dei flussi XML** (`XmlFdrFlowFileParser`): il factory StAX si crea e si configura nello stesso metodo che legge il file, con DTD ed entità esterne disattivate come prima. Così la protezione da XXE è visibile anche all'analisi statica, che la segnalava come vulnerabilità alta. La lista dei pagamenti nasce già dimensionata.
+- **Profilo `local`** (`application-local.properties`): la password del database non è più scritta nel file, si legge dalla variabile d'ambiente `GOVPAY_DB_PASSWORD`.
+- **Test**: `FdrFileSystemAcquisitionIntegrationTest` senza accessi con indice costante né chiamate ripetute.
+
+### Compatibilità
+Nessuna modifica a Java (21), Spring Boot, `govpay-bom` (2.0.6) e `govpay-common` (2.0.5). Proprietà di configurazione, schema del database e variabili dell'immagine Docker sono invariati.
+
+### Migrazione
+Solo per chi avvia l'applicazione in sviluppo con il profilo `local`: impostare la variabile d'ambiente `GOVPAY_DB_PASSWORD` con la password del database locale.
+
+### Test
+Suite completa verde: **377 test, 0 failures, 0 errors**.
+
 ## 2.0.4 — 2026-12-14
 
 Release correttiva per **GovPay 3.10**: pipeline di build e rilascio più robusta e correzione delle segnalazioni bloccanti dell'analisi Sonar. Nessuna modifica al codice applicativo, alla configurazione, al database o all'immagine Docker.
